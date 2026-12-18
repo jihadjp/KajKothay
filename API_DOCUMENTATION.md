@@ -58,7 +58,29 @@ Retrieve full details of a government service, including requirements, documents
 
 ---
 
-## 3. Public Office & Location Endpoints
+## 3. Smart Search & AI Assistant Endpoints *(Public)*
+
+### `GET /api/v1/ai/search?q={query}`
+Smart search supporting Bangla, English, and Banglish ("jonmo nibondhon", "passport renewal") with synonym normalization and category filtering.
+- **Response Data:**
+  - `query`: Query string
+  - `resultsCount`: Number of matching verified service records
+  - `services`: Array of verified service records
+  - `suggestions`: Array of recommended search query pills
+
+### `POST /api/v1/ai/chat`
+Conversational AI Assistant query executing grounded database retrieval of `VERIFIED` services.
+- **Request Body:** `{ "message": "পাসপোর্ট করতে কী কী লাগবে?" }`
+- **Response Data:**
+  - `answer`: Grounded conversational reply strictly based on retrieved records
+  - `grounded`: `true`
+  - `relevantServices`: Array of referenced verified services with official source URLs
+  - `followUps`: Recommended follow-up query suggestions
+  - `disclaimer`: Platform disclaimer string
+
+---
+
+## 4. Public Office & Location Endpoints
 
 ### `GET /api/v1/offices`
 Retrieve government office directory.
@@ -73,23 +95,16 @@ Retrieve office details with location coordinates and supported services.
 
 ---
 
-## 4. Admin Dashboard & Verification Endpoints *(Authenticated)*
+## 5. Admin Dashboard & Verification Endpoints *(Authenticated)*
 
 ### `GET /api/v1/admin/dashboard/stats`
 Retrieve real-time admin overview statistics.
-- **Response Data:**
-  - `statusCounts`: `{ TOTAL, VERIFIED, PENDING_REVIEW, DRAFT, NEEDS_UPDATE, REJECTED, ARCHIVED }`
-  - `upcomingDeadlines`: Array of services with upcoming review dates
-  - `recentServices`: Array of recently created/modified services
-  - `recentActivities`: Verification decision log
 
 ### `POST /api/v1/admin/services`
 Create or update government service entry (Status defaults to `DRAFT`).
 
 ### `POST /api/v1/admin/services/verify`
-Approve or reject service verification status (`VERIFIED`, `REJECTED`, `NEEDS_UPDATE`).
-- **Request Body:** `{ "serviceId": 1, "status": "VERIFIED", "comments": "Verified with official portal." }`
-- **Rule:** Separation of duties enforced. Content editors cannot approve their own submissions (`created_by != reviewer_id`).
+Approve or reject service verification status (`VERIFIED`, `REJECTED`, `NEEDS_UPDATE`). Enforces separation of duties (`created_by != reviewer_id`).
 
 ### `POST /api/v1/admin/categories`
 Create service category.

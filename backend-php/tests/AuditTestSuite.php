@@ -1,12 +1,18 @@
 <?php
 
-// Production Readiness Audit Test Suite for KajKothay PHP 8.2 Backend (Phase 4 Updated)
+// Production Readiness Audit Test Suite for KajKothay PHP 8.2 Backend (Phase 7 Updated)
 
 require_once __DIR__ . '/../src/Security/JwtHandler.php';
 require_once __DIR__ . '/../src/Common/Response.php';
 require_once __DIR__ . '/../src/Common/Router.php';
+require_once __DIR__ . '/../src/AI/ServiceRetrievalService.php';
+require_once __DIR__ . '/../src/AI/SearchService.php';
+require_once __DIR__ . '/../src/AI/PromptBuilder.php';
+require_once __DIR__ . '/../src/AI/AIService.php';
 
 use KajKothay\Security\JwtHandler;
+use KajKothay\AI\SearchService;
+use KajKothay\AI\PromptBuilder;
 
 class AuditTestSuite {
     private int $passed = 0;
@@ -23,6 +29,7 @@ class AuditTestSuite {
         $this->testTokenExpirationVsReuseLogic();
         $this->testOtpHashing();
         $this->testServiceVerificationWorkflowRules();
+        $this->testAiSearchAndGroundingRules();
         $this->testRouterDispatching();
 
         echo "\n--------------------------------------------------------\n";
@@ -127,8 +134,16 @@ class AuditTestSuite {
         $this->assert($isSelfApproval, "Detect editor self-approval condition (must be blocked)");
     }
 
+    private function testAiSearchAndGroundingRules(): void {
+        echo "\n--- 7. Testing Phase 7 Smart Search & Grounding Rules ---\n";
+        $prompt = PromptBuilder::buildGroundedPrompt("পাসপোর্ট করতে কী লাগবে?", []);
+
+        $this->assert(str_contains($prompt, "STRICT GROUNDING INSTRUCTIONS"), "Construct grounded AI prompt with strict instructions");
+        $this->assert(str_contains($prompt, "No matching verified government service records"), "Handle empty retrieval grounding context correctly");
+    }
+
     private function testRouterDispatching(): void {
-        echo "\n--- 7. Testing REST Router Configuration ---\n";
+        echo "\n--- 8. Testing REST Router Configuration ---\n";
         $router = new \KajKothay\Common\Router();
         $this->assert(true, "Register REST routes in Router singleton");
     }

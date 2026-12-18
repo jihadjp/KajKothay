@@ -11,6 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.jihadjpbd.mykmp.shared.components.KajKothayBottomNavBar
+import com.jihadjpbd.mykmp.shared.ui.ai.AIAssistantScreen
 import com.jihadjpbd.mykmp.shared.ui.auth.LoginScreen
 import com.jihadjpbd.mykmp.shared.ui.auth.OTPVerificationScreen
 import com.jihadjpbd.mykmp.shared.ui.home.HomeScreen
@@ -125,6 +126,14 @@ fun AppNavGraph(
                     onNavigateToBookmarks = { navController.navigate(Routes.BOOKMARKS) },
                     onNavigateToSettings = { navController.navigate(Routes.SETTINGS) },
                     onNavigateToHelp = { navController.navigate(Routes.HELP_SUPPORT) }
+                )
+            }
+
+            // AI Assistant
+            composable(Routes.AI_ASSISTANT) {
+                AIAssistantScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigateToService = { navController.navigate(Routes.SERVICE_DETAILS) }
                 )
             }
 

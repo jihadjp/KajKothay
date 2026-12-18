@@ -22,6 +22,11 @@ require_once __DIR__ . '/../src/Offices/OfficeService.php';
 require_once __DIR__ . '/../src/Offices/OfficeHandler.php';
 require_once __DIR__ . '/../src/Admin/AdminService.php';
 require_once __DIR__ . '/../src/Admin/AdminHandler.php';
+require_once __DIR__ . '/../src/AI/ServiceRetrievalService.php';
+require_once __DIR__ . '/../src/AI/SearchService.php';
+require_once __DIR__ . '/../src/AI/PromptBuilder.php';
+require_once __DIR__ . '/../src/AI/AIService.php';
+require_once __DIR__ . '/../src/AI/AIHandler.php';
 
 // Handle CORS
 header("Access-Control-Allow-Origin: *");
@@ -39,6 +44,7 @@ use KajKothay\Users\UserHandler;
 use KajKothay\Services\ServiceHandler;
 use KajKothay\Offices\OfficeHandler;
 use KajKothay\Admin\AdminHandler;
+use KajKothay\AI\AIHandler;
 use KajKothay\Common\Response;
 
 $router = new Router();
@@ -47,6 +53,7 @@ $userHandler = new UserHandler();
 $serviceHandler = new ServiceHandler();
 $officeHandler = new OfficeHandler();
 $adminHandler = new AdminHandler();
+$aiHandler = new AIHandler();
 
 // Root welcome route
 $router->addRoute('GET', '/', function() {
@@ -69,6 +76,10 @@ $router->addRoute('PUT', '/api/v1/users/me', [$userHandler, 'updateCurrentUser']
 $router->addRoute('GET', '/api/v1/categories', [$serviceHandler, 'getCategories']);
 $router->addRoute('GET', '/api/v1/services', [$serviceHandler, 'getServices']);
 $router->addRoute('GET', '/api/v1/services/detail', [$serviceHandler, 'getServiceById']);
+
+// AI & Smart Search routes (Public)
+$router->addRoute('GET', '/api/v1/ai/search', [$aiHandler, 'search']);
+$router->addRoute('POST', '/api/v1/ai/chat', [$aiHandler, 'chat']);
 
 // Admin REST routes (Authenticated)
 $router->addRoute('GET', '/api/v1/admin/dashboard/stats', [$adminHandler, 'getDashboardStats'], true);

@@ -1,5 +1,17 @@
 # KajKothay Changelog
 
+## [Phase 7] - 2026-12-19
+
+### Added
+- Storage Architecture Correction: Decoupled sensitive authentication storage (`SecureTokenStorage`) from non-sensitive application cache (`AppPreferencesStorage`). `SecureTokenStorage` strictly holds JWT tokens, while `AppPreferencesStorage` handles cached services, office directory, document checklists, and bookmarks.
+- Grounded AI & Smart Search Engine in PHP 8.2 backend (`backend-php/src/AI/`):
+  - `GET /api/v1/ai/search`: Smart search supporting Bangla, English, and Banglish ("jonmo nibondhon", "passport renewal") with synonym mapping and category filters.
+  - `POST /api/v1/ai/chat`: Grounded AI Assistant endpoint retrieving publicly approved `VERIFIED` services only.
+  - **Grounding Guarantee**: AI never invents government fees, eligibility, deadlines, or addresses. If cloud AI credentials are not provided, returns grounded database retrieval results with official source links.
+- Compose Multiplatform AI Assistant screen (`AIAssistantScreen.kt` & `AIAssistantViewModel.kt`) supporting chat message bubbles, verified service action cards, official source links, follow-up query suggestions, clear chat option, and offline fallback.
+- Upgraded `SearchScreen.kt` with live search suggestions, category pills, recent search history, and offline search fallback.
+- Registered `Routes.AI_ASSISTANT` in `Destinations.kt` and `NavGraph.kt`.
+
 ## [Phase 6] - 2026-12-19
 
 ### Added

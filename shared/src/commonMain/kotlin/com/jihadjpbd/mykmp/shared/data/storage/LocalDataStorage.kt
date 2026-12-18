@@ -4,13 +4,13 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 class LocalDataStorage(
-    private val storage: SecureTokenStorage = SecureTokenStorage()
+    private val appPrefs: AppPreferencesStorage = AppPreferencesStorage()
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
     // Bookmarks Persistence
     fun getBookmarkedServiceIds(): Set<String> {
-        val raw = storage.getString("bookmarked_ids") ?: return emptySet()
+        val raw = appPrefs.getString("bookmarked_ids") ?: return emptySet()
         return try {
             json.decodeFromString<Set<String>>(raw)
         } catch (e: Exception) {
@@ -27,7 +27,7 @@ class LocalDataStorage(
             current.add(serviceId)
             true
         }
-        storage.saveString("bookmarked_ids", json.encodeToString(current))
+        appPrefs.saveString("bookmarked_ids", json.encodeToString(current))
         return isBookmarkedNow
     }
 
@@ -37,7 +37,7 @@ class LocalDataStorage(
 
     // Document Checklist Prepared Progress Persistence
     fun getCheckedDocumentIds(serviceId: String): Set<String> {
-        val raw = storage.getString("checklist_doc_$serviceId") ?: return emptySet()
+        val raw = appPrefs.getString("checklist_doc_$serviceId") ?: return emptySet()
         return try {
             json.decodeFromString<Set<String>>(raw)
         } catch (e: Exception) {
@@ -52,16 +52,16 @@ class LocalDataStorage(
         } else {
             current.add(documentId)
         }
-        storage.saveString("checklist_doc_$serviceId", json.encodeToString(current))
+        appPrefs.saveString("checklist_doc_$serviceId", json.encodeToString(current))
         return current
     }
 
     // Cached Backend API Data Persistence (for Offline First)
     fun saveCachedData(key: String, dataJson: String) {
-        storage.saveString("cache_$key", dataJson)
+        appPrefs.saveString("cache_$key", dataJson)
     }
 
     fun getCachedData(key: String): String? {
-        return storage.getString("cache_$key")
+        return appPrefs.getString("cache_$key")
     }
 }

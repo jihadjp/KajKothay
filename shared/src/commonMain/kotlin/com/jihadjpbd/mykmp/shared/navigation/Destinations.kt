@@ -1,6 +1,6 @@
 package com.jihadjpbd.mykmp.shared.navigation
 
-// Basic String-based routes for simpler Compose Navigation setup in KMP without kotlinx-serialization initially.
+// Basic String-based routes for simpler Compose Navigation setup in KMP
 object Routes {
     const val SPLASH = "splash"
     const val ONBOARDING = "onboarding"
@@ -14,7 +14,8 @@ object Routes {
     const val MY_JOURNEYS = "my_journeys"
     const val PROFILE = "profile"
 
-    // Sub-screens
+    // Sub-screens & AI Assistant
+    const val AI_ASSISTANT = "ai_assistant"
     const val SEARCH = "search"
     const val SERVICE_DETAILS = "service_details"
     const val DOCUMENT_CHECKLIST = "document_checklist"
