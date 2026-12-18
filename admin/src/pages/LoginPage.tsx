@@ -4,7 +4,7 @@ import { ShieldCheck, Lock, Phone } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
-  const [phone, setPhone] = useState('+8801712345678');
+  const [phone, setPhone] = useState('+8801700000000');
   const [password, setPassword] = useState('SecretPassword123');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
