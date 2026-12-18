@@ -24,6 +24,13 @@ fun MyJourneysScreen() {
                 text = "আমার যাত্রাসমূহ (My Journeys)",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+
+            Text(
+                text = "বিজ্ঞপ্তি: এটি নাগরিক ব্যক্তিগত সেবা প্রস্তুতি ট্র্যাকার। এটি কোনো সরকারী অফিশিয়াল সিস্টেমে সরাসরি ট্র্যাকিং নয়।",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
 

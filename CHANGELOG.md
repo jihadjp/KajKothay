@@ -1,5 +1,16 @@
 # KajKothay Changelog
 
+## [Phase 6] - 2026-12-19
+
+### Added
+- Connected Kotlin Multiplatform shared library (`shared/`) to live PHP 8.2 backend REST APIs (`/api/v1/categories`, `/api/v1/services`, `/api/v1/services/detail`, `/api/v1/offices`, `/api/v1/locations/*`).
+- `LocalDataStorage.kt` providing offline-first persistent caching of verified service categories, service details, and government office directory data.
+- Interactive Document Checklist screen (`DocumentChecklistScreen.kt`) with local progress persistence across app restarts.
+- Citizen Journey Tracking (`JourneyViewModel.kt` & `MyJourneysScreen.kt`) supporting citizen-managed preparation progress (`NOT_STARTED`, `PREPARING_DOCUMENTS`, `READY_TO_APPLY`, `APPLICATION_SUBMITTED`, `COMPLETED`, `CANCELLED`).
+- Prominent citizen disclaimers clarifying that journey tracking and checklist progress are citizen-managed and do not constitute an official government application submission.
+- Persistent Service Bookmarking (`BookmarkViewModel.kt` & `BookmarksScreen.kt`).
+- Live StateFlow integration across `HomeScreen`, `SearchScreen`, `CategoriesScreen`, `ServiceDetailsScreen`, `OfficeFinderScreen`, `OfficeDetailsScreen`, `MyJourneysScreen`, and `BookmarksScreen`.
+
 ## [Phase 5] - 2026-12-19
 
 ### Added
