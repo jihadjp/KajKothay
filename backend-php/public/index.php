@@ -16,6 +16,10 @@ require_once __DIR__ . '/../src/Users/UserHandler.php';
 require_once __DIR__ . '/../src/Auth/OtpService.php';
 require_once __DIR__ . '/../src/Auth/AuthService.php';
 require_once __DIR__ . '/../src/Auth/AuthHandler.php';
+require_once __DIR__ . '/../src/Services/ServiceService.php';
+require_once __DIR__ . '/../src/Services/ServiceHandler.php';
+require_once __DIR__ . '/../src/Offices/OfficeService.php';
+require_once __DIR__ . '/../src/Offices/OfficeHandler.php';
 
 // Handle CORS
 header("Access-Control-Allow-Origin: *");
@@ -30,11 +34,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 use KajKothay\Common\Router;
 use KajKothay\Auth\AuthHandler;
 use KajKothay\Users\UserHandler;
+use KajKothay\Services\ServiceHandler;
+use KajKothay\Offices\OfficeHandler;
 use KajKothay\Common\Response;
 
 $router = new Router();
 $authHandler = new AuthHandler();
 $userHandler = new UserHandler();
+$serviceHandler = new ServiceHandler();
+$officeHandler = new OfficeHandler();
 
 // Root welcome route
 $router->addRoute('GET', '/', function() {
@@ -52,6 +60,13 @@ $router->addRoute('POST', '/api/v1/auth/otp/verify', [$authHandler, 'verifyOtp']
 // User Profile routes
 $router->addRoute('GET', '/api/v1/users/me', [$userHandler, 'getCurrentUser'], true);
 $router->addRoute('PUT', '/api/v1/users/me', [$userHandler, 'updateCurrentUser'], true);
+
+// Service & Office Data routes
+$router->addRoute('GET', '/api/v1/categories', [$serviceHandler, 'getCategories']);
+$router->addRoute('GET', '/api/v1/services', [$serviceHandler, 'getServices']);
+$router->addRoute('GET', '/api/v1/services/detail', [$serviceHandler, 'getServiceById']);
+$router->addRoute('GET', '/api/v1/offices', [$officeHandler, 'getOffices']);
+$router->addRoute('GET', '/api/v1/locations/divisions', [$officeHandler, 'getDivisions']);
 
 // Dispatch incoming request
 $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';

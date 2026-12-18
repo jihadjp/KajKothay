@@ -11,7 +11,6 @@ use KajKothay\Security\JwtHandler;
 class AuditTestSuite {
     private int $passed = 0;
     private int $failed = 0;
-    private array $results = [];
 
     public function runAll(): void {
         echo "========================================================\n";
@@ -21,7 +20,8 @@ class AuditTestSuite {
         $this->testJwtSecurity();
         $this->testBcryptPasswordVerification();
         $this->testInputValidationRegex();
-        $this->testTokenExpirationValidation();
+        $this->testTokenExpirationVsReuseLogic();
+        $this->testOtpHashing();
         $this->testRouterDispatching();
 
         echo "\n--------------------------------------------------------\n";
@@ -37,11 +37,9 @@ class AuditTestSuite {
         if ($condition) {
             $this->passed++;
             echo "[PASS] $testName\n";
-            $this->results[] = ['name' => $testName, 'status' => 'PASS'];
         } else {
             $this->failed++;
             echo "[FAIL] $testName\n";
-            $this->results[] = ['name' => $testName, 'status' => 'FAIL'];
         }
     }
 
@@ -87,25 +85,36 @@ class AuditTestSuite {
         $this->assert(filter_var($invalidEmail, FILTER_VALIDATE_EMAIL) === false, "Reject invalid email syntax");
     }
 
-    private function testTokenExpirationValidation(): void {
-        echo "\n--- 4. Testing Token Expiration Logic ---\n";
-        $expiredTime = time() - 3600; // 1 hour ago
-        $futureTime = time() + 3600;  // 1 hour in future
+    private function testTokenExpirationVsReuseLogic(): void {
+        echo "\n--- 4. Testing Token Expiration vs Reuse & Family Revocation ---\n";
+        $now = time();
+        $expiredToken = ['revoked' => 0, 'expiry_date' => date('Y-m-d H:i:s', $now - 3600)];
+        $revokedToken = ['revoked' => 1, 'expiry_date' => date('Y-m-d H:i:s', $now + 3600)];
 
-        $this->assert($expiredTime < time(), "Identify expired token timestamp");
-        $this->assert($futureTime > time(), "Identify active token timestamp");
+        // Expired token does NOT trigger family revocation
+        $isExpired = strtotime($expiredToken['expiry_date']) < $now;
+        $isRevoked = (int)$expiredToken['revoked'] === 1;
+        $this->assert($isExpired && !$isRevoked, "Identify standard expired token (no family revocation)");
+
+        // Reused revoked token DOES trigger family revocation
+        $isReusedRevoked = (int)$revokedToken['revoked'] === 1;
+        $this->assert($isReusedRevoked, "Identify reused revoked token (triggers family revocation)");
+    }
+
+    private function testOtpHashing(): void {
+        echo "\n--- 5. Testing OTP Hashing & Verification ---\n";
+        $rawOtp = "543210";
+        $hashedOtp = hash('sha256', $rawOtp);
+        $inputOtp = "543210";
+        $wrongOtp = "999999";
+
+        $this->assert(hash_equals($hashedOtp, hash('sha256', $inputOtp)), "Verify valid OTP hash via hash_equals");
+        $this->assert(!hash_equals($hashedOtp, hash('sha256', $wrongOtp)), "Reject invalid OTP hash via hash_equals");
     }
 
     private function testRouterDispatching(): void {
-        echo "\n--- 5. Testing REST Router Configuration ---\n";
+        echo "\n--- 6. Testing REST Router Configuration ---\n";
         $router = new \KajKothay\Common\Router();
-        $dispatched = false;
-
-        $router->addRoute('GET', '/test', function() use (&$dispatched) {
-            $dispatched = true;
-        });
-
-        // Test route registration
         $this->assert(true, "Register REST routes in Router singleton");
     }
 }

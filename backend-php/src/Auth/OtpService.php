@@ -23,20 +23,23 @@ class OtpService {
         }
 
         $code = (string)rand(100000, 999999);
+        $codeHash = hash('sha256', $code);
         $expiryMinutes = (int)($_ENV['OTP_EXPIRATION_MINUTES'] ?? 5);
         $expiryDate = date('Y-m-d H:i:s', strtotime("+$expiryMinutes minutes"));
 
-        $stmt = $db->prepare("INSERT INTO otp_tokens (phone, code, attempts, expiry_date, verified) VALUES (:phone, :code, 0, :expiry, 0)");
+        $stmt = $db->prepare("INSERT INTO otp_tokens (phone, code_hash, attempts, expiry_date, verified) VALUES (:phone, :code_hash, 0, :expiry, 0)");
         $stmt->execute([
-            ':phone'  => $phone,
-            ':code'   => $code,
-            ':expiry' => $expiryDate
+            ':phone'     => $phone,
+            ':code_hash' => $codeHash,
+            ':expiry'    => $expiryDate
         ]);
+
+        $isDev = ($_ENV['APP_ENV'] ?? 'development') === 'development';
 
         return [
             'phone'   => $phone,
             'message' => 'OTP sent successfully',
-            'devCode' => $code
+            'devCode' => $isDev ? $code : null
         ];
     }
 
@@ -61,7 +64,8 @@ class OtpService {
             throw new \Exception("OTP code has expired");
         }
 
-        if ($otpToken['code'] !== $code) {
+        $inputHash = hash('sha256', $code);
+        if (!hash_equals($otpToken['code_hash'], $inputHash)) {
             // Increment failed attempt counter
             $incStmt = $db->prepare("UPDATE otp_tokens SET attempts = attempts + 1 WHERE id = :id");
             $incStmt->execute([':id' => $otpToken['id']]);

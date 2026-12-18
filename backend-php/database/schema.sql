@@ -50,23 +50,25 @@ CREATE TABLE user_roles (
     CONSTRAINT fk_user_roles_role FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Refresh Tokens Table
+-- Refresh Tokens Table (Hashed Tokens & Family Revocation Support)
 CREATE TABLE refresh_tokens (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
-    token VARCHAR(255) NOT NULL UNIQUE,
+    family_id VARCHAR(64) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
     expiry_date DATETIME NOT NULL,
     revoked TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_refresh_tokens_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_refresh_tokens_token (token)
+    INDEX idx_refresh_tokens_hash (token_hash),
+    INDEX idx_refresh_tokens_family (family_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- OTP Tokens Table
+-- OTP Tokens Table (Hashed OTP Codes)
 CREATE TABLE otp_tokens (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     phone VARCHAR(20) NOT NULL,
-    code VARCHAR(10) NOT NULL,
+    code_hash VARCHAR(64) NOT NULL,
     attempts INT DEFAULT 0,
     expiry_date DATETIME NOT NULL,
     verified TINYINT(1) NOT NULL DEFAULT 0,

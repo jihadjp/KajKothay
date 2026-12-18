@@ -66,7 +66,9 @@ class AuthService {
                 'user'         => $userProfile
             ];
         } catch (\Exception $e) {
-            $db->rollBack();
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             throw $e;
         }
     }
@@ -97,23 +99,35 @@ class AuthService {
 
     public function refreshToken(string $tokenStr): array {
         $db = $this->getDb();
+        $tokenHash = hash('sha256', $tokenStr);
 
         $db->beginTransaction();
         try {
-            $stmt = $db->prepare("SELECT * FROM refresh_tokens WHERE token = :token");
-            $stmt->execute([':token' => $tokenStr]);
+            // Locking row for UPDATE to prevent concurrent refresh requests
+            $stmt = $db->prepare("SELECT * FROM refresh_tokens WHERE token_hash = :hash FOR UPDATE");
+            $stmt->execute([':hash' => $tokenHash]);
             $refreshToken = $stmt->fetch();
 
             if (!$refreshToken) {
+                $db->rollBack();
                 throw new \Exception("Refresh token not found");
             }
 
-            // Reuse Detection: If token is revoked or expired, revoke ALL tokens for this user
-            if ($refreshToken['revoked'] == 1 || strtotime($refreshToken['expiry_date']) < time()) {
-                $revokeAllStmt = $db->prepare("UPDATE refresh_tokens SET revoked = 1 WHERE user_id = :user_id");
-                $revokeAllStmt->execute([':user_id' => $refreshToken['user_id']]);
+            // Case 1: Confirmed Token Reuse (Token was already revoked) -> Revoke Token Family
+            if ((int)$refreshToken['revoked'] === 1) {
+                $familyId = $refreshToken['family_id'];
+                $revokeFamilyStmt = $db->prepare("UPDATE refresh_tokens SET revoked = 1 WHERE family_id = :family_id");
+                $revokeFamilyStmt->execute([':family_id' => $familyId]);
                 $db->commit();
-                throw new \Exception("Refresh token security breach detected. Token reused or expired. All user sessions invalidated.");
+                throw new \Exception("Security breach detected: Reused revoked refresh token. Session family invalidated.");
+            }
+
+            // Case 2: Legitimate Expiration -> Delete expired token, DO NOT revoke other device sessions
+            if (strtotime($refreshToken['expiry_date']) < time()) {
+                $delStmt = $db->prepare("DELETE FROM refresh_tokens WHERE id = :id");
+                $delStmt->execute([':id' => $refreshToken['id']]);
+                $db->commit();
+                throw new \Exception("Refresh token expired");
             }
 
             $userId = (int)$refreshToken['user_id'];
@@ -121,10 +135,13 @@ class AuthService {
 
             $newAccessToken = $this->jwtHandler->generateAccessToken($userId, $userProfile['phone'], $userProfile['roles']);
 
-            // Rotate refresh token
-            $delStmt = $db->prepare("DELETE FROM refresh_tokens WHERE id = :id");
-            $delStmt->execute([':id' => $refreshToken['id']]);
-            $newRefreshToken = $this->createRefreshToken($userId);
+            // Rotate refresh token within the same family
+            $familyId = $refreshToken['family_id'];
+            // Mark old token revoked
+            $markRevokedStmt = $db->prepare("UPDATE refresh_tokens SET revoked = 1 WHERE id = :id");
+            $markRevokedStmt->execute([':id' => $refreshToken['id']]);
+
+            $newRefreshToken = $this->createRefreshToken($userId, $familyId);
 
             $db->commit();
 
@@ -148,19 +165,22 @@ class AuthService {
         $stmt->execute([':user_id' => $userId]);
     }
 
-    private function createRefreshToken(int $userId): string {
+    private function createRefreshToken(int $userId, ?string $familyId = null): string {
         $db = $this->getDb();
-        $token = bin2hex(random_bytes(32));
+        $rawToken = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $rawToken);
+        $family = $familyId ?? bin2hex(random_bytes(16));
         $expirationSeconds = (int)($_ENV['JWT_REFRESH_EXPIRATION'] ?? 604800);
         $expiryDate = date('Y-m-d H:i:s', time() + $expirationSeconds);
 
-        $stmt = $db->prepare("INSERT INTO refresh_tokens (user_id, token, expiry_date, revoked) VALUES (:user_id, :token, :expiry, 0)");
+        $stmt = $db->prepare("INSERT INTO refresh_tokens (user_id, family_id, token_hash, expiry_date, revoked) VALUES (:user_id, :family_id, :token_hash, :expiry, 0)");
         $stmt->execute([
-            ':user_id' => $userId,
-            ':token'   => $token,
-            ':expiry'  => $expiryDate
+            ':user_id'    => $userId,
+            ':family_id'  => $family,
+            ':token_hash' => $tokenHash,
+            ':expiry'     => $expiryDate
         ]);
 
-        return $token;
+        return $rawToken;
     }
 }
