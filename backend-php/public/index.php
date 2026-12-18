@@ -20,6 +20,8 @@ require_once __DIR__ . '/../src/Services/ServiceService.php';
 require_once __DIR__ . '/../src/Services/ServiceHandler.php';
 require_once __DIR__ . '/../src/Offices/OfficeService.php';
 require_once __DIR__ . '/../src/Offices/OfficeHandler.php';
+require_once __DIR__ . '/../src/Admin/AdminService.php';
+require_once __DIR__ . '/../src/Admin/AdminHandler.php';
 
 // Handle CORS
 header("Access-Control-Allow-Origin: *");
@@ -36,6 +38,7 @@ use KajKothay\Auth\AuthHandler;
 use KajKothay\Users\UserHandler;
 use KajKothay\Services\ServiceHandler;
 use KajKothay\Offices\OfficeHandler;
+use KajKothay\Admin\AdminHandler;
 use KajKothay\Common\Response;
 
 $router = new Router();
@@ -43,6 +46,7 @@ $authHandler = new AuthHandler();
 $userHandler = new UserHandler();
 $serviceHandler = new ServiceHandler();
 $officeHandler = new OfficeHandler();
+$adminHandler = new AdminHandler();
 
 // Root welcome route
 $router->addRoute('GET', '/', function() {
@@ -61,12 +65,24 @@ $router->addRoute('POST', '/api/v1/auth/otp/verify', [$authHandler, 'verifyOtp']
 $router->addRoute('GET', '/api/v1/users/me', [$userHandler, 'getCurrentUser'], true);
 $router->addRoute('PUT', '/api/v1/users/me', [$userHandler, 'updateCurrentUser'], true);
 
-// Service & Office Data routes
+// Service Data routes (Public)
 $router->addRoute('GET', '/api/v1/categories', [$serviceHandler, 'getCategories']);
 $router->addRoute('GET', '/api/v1/services', [$serviceHandler, 'getServices']);
 $router->addRoute('GET', '/api/v1/services/detail', [$serviceHandler, 'getServiceById']);
+
+// Admin REST routes (Authenticated)
+$router->addRoute('GET', '/api/v1/admin/dashboard/stats', [$adminHandler, 'getDashboardStats'], true);
+$router->addRoute('POST', '/api/v1/admin/services', [$serviceHandler, 'createService'], true);
+$router->addRoute('POST', '/api/v1/admin/services/verify', [$serviceHandler, 'verifyService'], true);
+$router->addRoute('POST', '/api/v1/admin/categories', [$adminHandler, 'createCategory'], true);
+$router->addRoute('POST', '/api/v1/admin/offices', [$adminHandler, 'createOffice'], true);
+
+// Office Directory & Location routes (Public)
 $router->addRoute('GET', '/api/v1/offices', [$officeHandler, 'getOffices']);
+$router->addRoute('GET', '/api/v1/offices/detail', [$officeHandler, 'getOfficeById']);
 $router->addRoute('GET', '/api/v1/locations/divisions', [$officeHandler, 'getDivisions']);
+$router->addRoute('GET', '/api/v1/locations/districts', [$officeHandler, 'getDistricts']);
+$router->addRoute('GET', '/api/v1/locations/upazilas', [$officeHandler, 'getUpazilas']);
 
 // Dispatch incoming request
 $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';

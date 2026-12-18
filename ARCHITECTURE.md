@@ -1,27 +1,25 @@
 # KajKothay Architecture
 
-KajKothay follows a monorepo structure encompassing mobile applications, a backend service, and an administrative web interface.
+KajKothay follows a monorepo structure comprising mobile applications (Android/iOS), a permanent PHP 8.2 + MySQL backend REST API, and a React + TypeScript administrative dashboard.
 
 ## 1. Monorepo Structure
 
-- `/androidApp`: The Android specific application layer. Depends on `:shared`.
-- `/iosApp`: The iOS specific application layer (Xcode project). Depends on `:shared`.
-- `/shared`: The Kotlin Multiplatform core. Contains shared business logic, view models, and the Compose Multiplatform UI components, including the Design System.
-- `/backend`: The Spring Boot API backend. Provides data and services to the mobile apps and admin panel.
-- `/admin`: The React + TypeScript administrative web dashboard.
+- `/androidApp`: Android application layer using Jetpack Compose. Depends on `:shared`.
+- `/iosApp`: iOS application layer (Xcode project). Depends on `:shared`.
+- `/shared`: Kotlin Multiplatform core containing UI design system, Ktor client, KMP repositories, and Compose screens.
+- `/backend-php`: Production PHP 8.2 + MySQL REST API designed for shared cPanel hosting.
+- `/admin`: React + TypeScript + Vite administrative dashboard.
 
 ## 2. Technology Stack
 
-- **Mobile Shared Code & UI:** Kotlin Multiplatform, Compose Multiplatform
-- **Android Target:** Kotlin, Jetpack Compose
-- **iOS Target:** Kotlin (via KMP), Swift
-- **Backend:** Spring Boot (Kotlin), Java 21
-- **Admin Frontend:** React, TypeScript, Vite
-- **Build System:** Gradle (Kotlin DSL) for mobile and backend, npm/yarn for Admin.
+- **Mobile Shared Code & UI:** Kotlin Multiplatform, Compose Multiplatform, Material 3, Ktor Client.
+- **Permanent Backend:** PHP 8.2+, PDO Prepared Statements, MySQL 8.0 / MariaDB, Apache (`.htaccess` front controller).
+- **Admin Frontend:** React, TypeScript, Vite, Tailwind CSS.
 
-## 3. Design System (`:shared/theme`)
+## 3. Security & Verification Workflow
 
-The application's core visual identity is centrally managed in the `:shared` module using Material 3 principles:
-- **Primary Color:** KajKothayTeal (`#008479`)
-- **Secondary Color:** KajKothayGreen (`#2E8A5E`)
-- **Typography:** Configured to support both English and Bengali content.
+- **Password Hashing:** BCrypt (`password_hash`).
+- **Authentication:** Native HMAC-SHA256 JWT access tokens & family-tracked refresh tokens.
+- **OTP Verification:** SHA-256 OTP code hashing, 60s cooldown, 5-attempt verification limit.
+- **Service Verification Workflow:** Statuses (`DRAFT`, `PENDING_REVIEW`, `VERIFIED`, `NEEDS_UPDATE`, `REJECTED`, `ARCHIVED`).
+- **Separation of Duties:** Content editors cannot approve their own submissions (`created_by != reviewer_id`).

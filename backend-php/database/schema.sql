@@ -1,11 +1,15 @@
--- KajKothay MySQL Database Schema for PHP 8.2 Backend
+-- KajKothay MySQL Database Schema for PHP 8.2 Backend (Phase 4 Updated)
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS audit_logs;
 DROP TABLE IF EXISTS office_services;
 DROP TABLE IF EXISTS offices;
+DROP TABLE IF EXISTS service_reviews;
+DROP TABLE IF EXISTS service_versions;
 DROP TABLE IF EXISTS service_sources;
 DROP TABLE IF EXISTS service_steps;
+DROP TABLE IF EXISTS service_fees;
+DROP TABLE IF EXISTS service_documents;
 DROP TABLE IF EXISTS service_requirements;
 DROP TABLE IF EXISTS service_translations;
 DROP TABLE IF EXISTS services;
@@ -114,7 +118,7 @@ CREATE TABLE service_categories (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Services
+-- Services Table
 CREATE TABLE services (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     category_id BIGINT,
@@ -123,9 +127,19 @@ CREATE TABLE services (
     title_en VARCHAR(200) NOT NULL,
     description_bn TEXT,
     description_en TEXT,
+    responsible_authority VARCHAR(200),
+    official_url VARCHAR(500),
+    processing_time_bn VARCHAR(100),
+    processing_time_en VARCHAR(100),
+    status ENUM('DRAFT', 'PENDING_REVIEW', 'VERIFIED', 'NEEDS_UPDATE', 'REJECTED', 'ARCHIVED') NOT NULL DEFAULT 'DRAFT',
+    created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    last_verified_at DATETIME,
+    next_review_at DATETIME,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_services_category FOREIGN KEY (category_id) REFERENCES service_categories(id) ON DELETE SET NULL
+    CONSTRAINT fk_services_category FOREIGN KEY (category_id) REFERENCES service_categories(id) ON DELETE SET NULL,
+    INDEX idx_services_status (status),
+    INDEX idx_services_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Service Translations
@@ -147,6 +161,27 @@ CREATE TABLE service_requirements (
     is_mandatory TINYINT(1) DEFAULT 1,
     order_num INT DEFAULT 0,
     CONSTRAINT fk_service_reqs_service FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Service Documents
+CREATE TABLE service_documents (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    service_id BIGINT NOT NULL,
+    title_bn VARCHAR(250) NOT NULL,
+    title_en VARCHAR(250) NOT NULL,
+    is_mandatory TINYINT(1) DEFAULT 1,
+    CONSTRAINT fk_service_docs_service FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Service Fees
+CREATE TABLE service_fees (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    service_id BIGINT NOT NULL,
+    fee_amount DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    currency VARCHAR(10) NOT NULL DEFAULT 'BDT',
+    fee_details_bn TEXT,
+    fee_details_en TEXT,
+    CONSTRAINT fk_service_fees_service FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Service Steps
@@ -171,7 +206,31 @@ CREATE TABLE service_sources (
     CONSTRAINT fk_service_sources_service FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Offices
+-- Service Versions (History)
+CREATE TABLE service_versions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    service_id BIGINT NOT NULL,
+    version_number INT NOT NULL,
+    payload_json LONGTEXT NOT NULL,
+    created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_service_versions_service FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Service Reviews (Verification Audit Trail)
+CREATE TABLE service_reviews (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    service_id BIGINT NOT NULL,
+    reviewer_id BIGINT NOT NULL,
+    previous_status VARCHAR(30) NOT NULL,
+    new_status VARCHAR(30) NOT NULL,
+    comments TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_service_reviews_service FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE,
+    CONSTRAINT fk_service_reviews_reviewer FOREIGN KEY (reviewer_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Offices Table
 CREATE TABLE offices (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     name_bn VARCHAR(200) NOT NULL,
@@ -180,6 +239,10 @@ CREATE TABLE offices (
     email VARCHAR(100),
     address_bn TEXT,
     address_en TEXT,
+    latitude DECIMAL(10, 8),
+    longitude DECIMAL(11, 8),
+    opening_hours_bn VARCHAR(200),
+    opening_hours_en VARCHAR(200),
     division_id BIGINT,
     district_id BIGINT,
     upazila_id BIGINT,
@@ -198,7 +261,7 @@ CREATE TABLE office_services (
     CONSTRAINT fk_office_services_service FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Audit Logs
+-- Audit Logs Table
 CREATE TABLE audit_logs (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT,

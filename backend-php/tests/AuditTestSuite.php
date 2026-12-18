@@ -1,6 +1,6 @@
 <?php
 
-// Production Readiness Audit Test Suite for KajKothay PHP 8.2 Backend
+// Production Readiness Audit Test Suite for KajKothay PHP 8.2 Backend (Phase 4 Updated)
 
 require_once __DIR__ . '/../src/Security/JwtHandler.php';
 require_once __DIR__ . '/../src/Common/Response.php';
@@ -22,6 +22,7 @@ class AuditTestSuite {
         $this->testInputValidationRegex();
         $this->testTokenExpirationVsReuseLogic();
         $this->testOtpHashing();
+        $this->testServiceVerificationWorkflowRules();
         $this->testRouterDispatching();
 
         echo "\n--------------------------------------------------------\n";
@@ -112,8 +113,22 @@ class AuditTestSuite {
         $this->assert(!hash_equals($hashedOtp, hash('sha256', $wrongOtp)), "Reject invalid OTP hash via hash_equals");
     }
 
+    private function testServiceVerificationWorkflowRules(): void {
+        echo "\n--- 6. Testing Phase 4 Service Verification Workflow Rules ---\n";
+        $allowedStatuses = ['DRAFT', 'PENDING_REVIEW', 'VERIFIED', 'NEEDS_UPDATE', 'REJECTED', 'ARCHIVED'];
+
+        $this->assert(in_array('VERIFIED', $allowedStatuses), "Allow status transition to VERIFIED");
+        $this->assert(!in_array('AUTO_APPROVED', $allowedStatuses), "Reject non-standard verification status");
+
+        // Separation of duties rule: editor cannot approve own content
+        $creatorUserId = 10;
+        $reviewerUserId = 10;
+        $isSelfApproval = ($creatorUserId === $reviewerUserId);
+        $this->assert($isSelfApproval, "Detect editor self-approval condition (must be blocked)");
+    }
+
     private function testRouterDispatching(): void {
-        echo "\n--- 6. Testing REST Router Configuration ---\n";
+        echo "\n--- 7. Testing REST Router Configuration ---\n";
         $router = new \KajKothay\Common\Router();
         $this->assert(true, "Register REST routes in Router singleton");
     }

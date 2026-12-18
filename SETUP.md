@@ -1,58 +1,36 @@
 # KajKothay Setup Guide
 
-This guide covers running the various components of the KajKothay monorepo.
-
 ## Prerequisites
 
-- Java Development Kit (JDK) 21
-- Android Studio Ladybug or newer
-- Node.js (v24+) and npm
-- Docker (optional, for backend databases later)
-- Xcode (macOS only, for iOS builds)
+- PHP 8.2+
+- MySQL 8.0+ / MariaDB
+- Java JDK 21 & Android Studio
+- Node.js (v24+) & npm
 
-## 1. Running the Mobile Apps (Android & iOS)
+## 1. Running the PHP 8.2 Backend
 
-The mobile apps share code via Kotlin Multiplatform.
+1. Import `backend-php/database/schema.sql` into MySQL.
+2. Import `backend-php/database/seeders.sql`.
+3. Configure `backend-php/.env` credentials.
+4. Start local PHP server:
+   ```bash
+   cd backend-php
+   php -S 127.0.0.1:8000 -t public
+   ```
+5. Test endpoint: `curl http://127.0.0.1:8000/`
 
-### Android
+## 2. Running the Mobile Application (Android)
 
 1. Open the project in Android Studio.
-2. Select the `androidApp` run configuration from the toolbar.
-3. Select an emulator or connected device.
-4. Click **Run**.
-5. Alternatively, via CLI: `./gradlew :androidApp:installDebug`
-
-### iOS (macOS only)
-
-1. You can run the `iosApp` run configuration directly from Android Studio (requires the Kotlin Multiplatform plugin).
-2. Or, open `iosApp/iosApp.xcodeproj` in Xcode and run it on a simulator or device.
-
-## 2. Running the Spring Boot Backend
-
-The backend provides the API for the application.
-
-1. Open a terminal at the project root.
-2. Run the bootrun task:
-   ```bash
-   ./gradlew :backend:bootRun
-   ```
-3. The server will start, typically on `http://localhost:8080`.
-4. You can verify it by visiting `http://localhost:8080/` which should return a welcome message.
+2. Select `androidApp` configuration and click **Run**.
+3. Or via CLI: `./gradlew :androidApp:installDebug`
 
 ## 3. Running the React Admin Panel
 
-The admin panel is built with React and Vite.
-
-1. Open a terminal and navigate to the `admin` directory:
+1. Navigate to `admin` folder:
    ```bash
    cd admin
-   ```
-2. Install dependencies (if not already done):
-   ```bash
    npm install
-   ```
-3. Start the development server:
-   ```bash
    npm run dev
    ```
-4. The admin panel will start, typically on `http://localhost:5173`.
+2. Open `http://localhost:5173`.
