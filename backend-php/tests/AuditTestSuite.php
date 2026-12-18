@@ -1,6 +1,6 @@
 <?php
 
-// Production Readiness Audit Test Suite for KajKothay PHP 8.2 Backend (Phase 7 Updated)
+// Production Readiness Audit Test Suite for KajKothay PHP 8.2 Backend (Phase 8 Final Production Release)
 
 require_once __DIR__ . '/../src/Security/JwtHandler.php';
 require_once __DIR__ . '/../src/Common/Response.php';
@@ -27,7 +27,7 @@ class AuditTestSuite {
         $this->testBcryptPasswordVerification();
         $this->testInputValidationRegex();
         $this->testTokenExpirationVsReuseLogic();
-        $this->testOtpHashing();
+        $this->testHmacOtpHashing();
         $this->testServiceVerificationWorkflowRules();
         $this->testAiSearchAndGroundingRules();
         $this->testRouterDispatching();
@@ -109,15 +109,17 @@ class AuditTestSuite {
         $this->assert($isReusedRevoked, "Identify reused revoked token (triggers family revocation)");
     }
 
-    private function testOtpHashing(): void {
-        echo "\n--- 5. Testing OTP Hashing & Verification ---\n";
+    private function testHmacOtpHashing(): void {
+        echo "\n--- 5. Testing HMAC-SHA-256 OTP Hashing & Verification ---\n";
         $rawOtp = "543210";
-        $hashedOtp = hash('sha256', $rawOtp);
+        $secret = "ServerSecret123";
+        $hmacHash = hash_hmac('sha256', $rawOtp, $secret);
         $inputOtp = "543210";
         $wrongOtp = "999999";
 
-        $this->assert(hash_equals($hashedOtp, hash('sha256', $inputOtp)), "Verify valid OTP hash via hash_equals");
-        $this->assert(!hash_equals($hashedOtp, hash('sha256', $wrongOtp)), "Reject invalid OTP hash via hash_equals");
+        $this->assert(hash_equals($hmacHash, hash_hmac('sha256', $inputOtp, $secret)), "Verify valid HMAC OTP hash via hash_equals");
+        $this->assert(!hash_equals($hmacHash, hash_hmac('sha256', $wrongOtp, $secret)), "Reject invalid HMAC OTP hash via hash_equals");
+        $this->assert(!hash_equals($hmacHash, hash('sha256', $inputOtp)), "Reject plain SHA-256 without HMAC server secret");
     }
 
     private function testServiceVerificationWorkflowRules(): void {

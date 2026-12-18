@@ -10,6 +10,10 @@ class OtpService {
         return Database::getConnection();
     }
 
+    private function getOtpSecret(): string {
+        return $_ENV['OTP_SECRET_KEY'] ?? 'KajKothay_HMAC_SHA256_Server_Side_Secret_Key_9876543210_Prod';
+    }
+
     public function requestOtp(string $phone): array {
         $db = $this->getDb();
 
@@ -23,7 +27,7 @@ class OtpService {
         }
 
         $code = (string)rand(100000, 999999);
-        $codeHash = hash('sha256', $code);
+        $codeHash = hash_hmac('sha256', $code, $this->getOtpSecret());
         $expiryMinutes = (int)($_ENV['OTP_EXPIRATION_MINUTES'] ?? 5);
         $expiryDate = date('Y-m-d H:i:s', strtotime("+$expiryMinutes minutes"));
 
@@ -64,7 +68,7 @@ class OtpService {
             throw new \Exception("OTP code has expired");
         }
 
-        $inputHash = hash('sha256', $code);
+        $inputHash = hash_hmac('sha256', $code, $this->getOtpSecret());
         if (!hash_equals($otpToken['code_hash'], $inputHash)) {
             // Increment failed attempt counter
             $incStmt = $db->prepare("UPDATE otp_tokens SET attempts = attempts + 1 WHERE id = :id");
