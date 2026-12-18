@@ -1,0 +1,7 @@
+# Prevent access to sensitive environment files, git, and database scripts
+<FilesMatch "^\.env|\.git|schema\.sql|seeders\.sql">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+Options -Indexes

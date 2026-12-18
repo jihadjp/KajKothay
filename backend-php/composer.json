@@ -1,0 +1,15 @@
+{
+    "name": "jihadjpbd/kajkothay-backend-php",
+    "description": "KajKothay PHP 8.2 REST API for cPanel Shared Hosting",
+    "type": "project",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "KajKothay\\": "src/",
+            "KajKothay\\Config\\": "config/"
+        }
+    },
+    "require": {
+        "php": ">=8.2"
+    }
+}
